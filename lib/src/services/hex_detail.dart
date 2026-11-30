@@ -235,6 +235,62 @@ List<CoverageZone> dedupeCoverageZonesByCell(
   return out;
 }
 
+/// Tile order, then local-only cells. A local zone replaces the same cell
+/// when it heard a reply and the tile is dead, or when it was scanned later.
+/// A dead local zone never replaces a heard tile. The replacement keeps the
+/// tile id, center, radius, and polygon, and takes averages, the dead flag,
+/// last scan, and radio id from local, plus the node-id union and the
+/// larger scan count.
+List<CoverageZone> mergeTileAndLocalZonesByCell(
+  Iterable<CoverageZone> tiles,
+  Iterable<CoverageZone> local,
+) {
+  final localByCell = <String, CoverageZone>{};
+  for (final zone in local) {
+    localByCell.putIfAbsent(coverageZoneCellId(zone), () => zone);
+  }
+
+  final seen = <String>{};
+  final out = <CoverageZone>[];
+  for (final tile in tiles) {
+    final cell = coverageZoneCellId(tile);
+    if (!seen.add(cell)) continue;
+    final fresh = localByCell[cell];
+    if (fresh != null && _localZoneReplacesTile(tile, fresh)) {
+      out.add(_localZoneKeepingTileIds(tile, fresh));
+    } else {
+      out.add(tile);
+    }
+  }
+  for (final zone in local) {
+    if (seen.add(coverageZoneCellId(zone))) out.add(zone);
+  }
+  return out;
+}
+
+bool _localZoneReplacesTile(CoverageZone tile, CoverageZone local) {
+  if (local.isDeadZone && !tile.isDeadZone) return false;
+  if (!local.isDeadZone && tile.isDeadZone) return true;
+  return local.lastScanned.isAfter(tile.lastScanned);
+}
+
+CoverageZone _localZoneKeepingTileIds(CoverageZone tile, CoverageZone local) {
+  return CoverageZone(
+    id: tile.id,
+    centerLat: tile.centerLat,
+    centerLng: tile.centerLng,
+    radiusMeters: tile.radiusMeters,
+    avgRssi: local.avgRssi,
+    avgSnr: local.avgSnr,
+    scanCount: math.max(tile.scanCount, local.scanCount),
+    lastScanned: local.lastScanned,
+    isDeadZone: local.isDeadZone,
+    polygon: tile.polygon,
+    radioId: local.radioId,
+    nodeIds: {...tile.nodeIds, ...local.nodeIds},
+  );
+}
+
 List<CoverageZone> coverageZonesFromHexDetails(Iterable<HexDetail> details) {
   final out = <CoverageZone>[];
   final seen = <String>{};

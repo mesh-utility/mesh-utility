@@ -891,8 +891,8 @@ class AppState extends ChangeNotifier {
   List<RawScan> rawScans = const [];
   List<CoverageZone> coverageZones = const [];
 
-  /// Indexed hex cells preferred, then any local cell not already in the index.
-  /// IDs from hexKey (lat:lng) and hex:row:col are the same cell after snap.
+  /// Indexed hex cells, with a heard or newer local zone replacing the same
+  /// cell. IDs from hexKey (lat:lng) and hex:row:col are the same cell after snap.
   List<CoverageZone> get mapCoverageZones {
     if (tileCoverageZones.isEmpty) return coverageZones;
     final tiles = tileCoverageZones, local = coverageZones;
@@ -902,7 +902,7 @@ class AppState extends ChangeNotifier {
         identical(memo.$2, local)) {
       return memo.$3;
     }
-    final merged = dedupeCoverageZonesByCell(tiles, local);
+    final merged = mergeTileAndLocalZonesByCell(tiles, local);
     _mapZonesMemo = (tiles, local, merged);
     return merged;
   }

@@ -715,4 +715,171 @@ void main() {
       'F3C072D5',
     });
   });
+
+  group('mergeTileAndLocalZonesByCell', () {
+    final cell = hexCellAt(lockHavenLat, lockHavenLng);
+    final other = hexCellAt(lockHavenLat + rowSpacing * 8, lockHavenLng);
+    final older = DateTime.utc(2026, 11, 1);
+    final newer = DateTime.utc(2026, 11, 30);
+
+    CoverageZone zone({
+      required int row,
+      required int col,
+      required bool dead,
+      required DateTime scanned,
+      String? id,
+      double? avgRssi,
+      double? avgSnr,
+      int scanCount = 1,
+      Set<String> nodeIds = const <String>{},
+    }) {
+      final center = hexCellCenter(row, col);
+      return CoverageZone(
+        id: id ?? 'hex:$row:$col',
+        centerLat: center.lat,
+        centerLng: center.lng,
+        radiusMeters: 100,
+        avgRssi: avgRssi,
+        avgSnr: avgSnr,
+        scanCount: scanCount,
+        lastScanned: scanned,
+        isDeadZone: dead,
+        polygon: hexVertices(center.lat, center.lng),
+        nodeIds: nodeIds,
+      );
+    }
+
+    test('dead tile yields to a heard local zone on the same cell', () {
+      final tile = zone(
+        row: cell.row,
+        col: cell.col,
+        dead: true,
+        scanned: newer,
+        scanCount: 4,
+        nodeIds: const {'TILE01'},
+      );
+      final local = zone(
+        row: cell.row,
+        col: cell.col,
+        dead: false,
+        scanned: older,
+        id: hexKey(cell.lat, cell.lng),
+        avgRssi: -112,
+        avgSnr: 5,
+      );
+      final merged = mergeTileAndLocalZonesByCell([tile], [local]);
+      expect(merged, hasLength(1));
+      expect(merged.single.isDeadZone, isFalse);
+      expect(merged.single.avgRssi, isNotNull);
+      expect(merged.single.avgSnr, isNotNull);
+      expect(merged.single.id, tile.id);
+      expect(identical(merged.single.polygon, tile.polygon), isTrue);
+      expect(merged.single.centerLat, tile.centerLat);
+      expect(merged.single.centerLng, tile.centerLng);
+      expect(merged.single.radiusMeters, tile.radiusMeters);
+      expect(merged.single.nodeIds, tile.nodeIds);
+      expect(merged.single.scanCount, 4);
+    });
+
+    test('heard tile is kept when the local zone is an older dead zone', () {
+      final tile = zone(
+        row: cell.row,
+        col: cell.col,
+        dead: false,
+        scanned: newer,
+        avgRssi: -80,
+        avgSnr: 6,
+        nodeIds: const {'HEARD'},
+      );
+      final local = zone(
+        row: cell.row,
+        col: cell.col,
+        dead: true,
+        scanned: older,
+        id: hexKey(cell.lat, cell.lng),
+      );
+      final merged = mergeTileAndLocalZonesByCell([tile], [local]);
+      expect(merged, hasLength(1));
+      expect(identical(merged.single, tile), isTrue);
+    });
+
+    test('newer dead local zone does not replace a heard tile', () {
+      final tile = zone(
+        row: cell.row,
+        col: cell.col,
+        dead: false,
+        scanned: older,
+        avgRssi: -80,
+        avgSnr: 6,
+        nodeIds: const {'HEARD'},
+      );
+      final local = zone(
+        row: cell.row,
+        col: cell.col,
+        dead: true,
+        scanned: newer,
+        id: hexKey(cell.lat, cell.lng),
+      );
+      final merged = mergeTileAndLocalZonesByCell([tile], [local]);
+      expect(merged, hasLength(1));
+      expect(identical(merged.single, tile), isTrue);
+    });
+
+    test('newer heard local zone wins and keeps the tile node ids', () {
+      final tile = zone(
+        row: cell.row,
+        col: cell.col,
+        dead: false,
+        scanned: older,
+        avgRssi: -70,
+        avgSnr: 8,
+        scanCount: 9,
+        nodeIds: const {'TILEA', 'TILEB'},
+      );
+      final local = zone(
+        row: cell.row,
+        col: cell.col,
+        dead: false,
+        scanned: newer,
+        id: hexKey(cell.lat, cell.lng),
+        avgRssi: -90,
+        avgSnr: 2,
+        scanCount: 2,
+      );
+      final merged = mergeTileAndLocalZonesByCell([tile], [local]);
+      expect(merged, hasLength(1));
+      expect(merged.single.id, tile.id);
+      expect(identical(merged.single.polygon, tile.polygon), isTrue);
+      expect(merged.single.centerLat, tile.centerLat);
+      expect(merged.single.centerLng, tile.centerLng);
+      expect(merged.single.radiusMeters, tile.radiusMeters);
+      expect(merged.single.isDeadZone, isFalse);
+      expect(merged.single.avgRssi, -90);
+      expect(merged.single.avgSnr, 2);
+      expect(merged.single.lastScanned, newer);
+      expect(merged.single.nodeIds, tile.nodeIds);
+      expect(merged.single.scanCount, 9);
+    });
+
+    test('different cells stay separate with the tile zone first', () {
+      final tile = zone(
+        row: cell.row,
+        col: cell.col,
+        dead: true,
+        scanned: older,
+      );
+      final local = zone(
+        row: other.row,
+        col: other.col,
+        dead: false,
+        scanned: newer,
+        avgRssi: -100,
+        avgSnr: 1,
+      );
+      final merged = mergeTileAndLocalZonesByCell([tile], [local]);
+      expect(merged, hasLength(2));
+      expect(identical(merged.first, tile), isTrue);
+      expect(identical(merged.last, local), isTrue);
+    });
+  });
 }

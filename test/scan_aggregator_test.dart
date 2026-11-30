@@ -58,6 +58,15 @@ void main() {
       expect(zones.first.avgRssi, closeTo(-123.0, 0.01));
     });
 
+    test('one heard scan at -112 dBm is not a dead zone', () {
+      final zones = aggregateScansToZones([
+        _scan(nodeId: 'ABCD1234', rssi: -112, snr: 5),
+      ]);
+      expect(zones, hasLength(1));
+      expect(zones.single.isDeadZone, isFalse);
+      expect(zones.single.avgRssi, closeTo(-112, 0.01));
+    });
+
     test('RSSI is averaged across scans in the same hex', () {
       final zones = aggregateScansToZones([
         _scan(nodeId: 'a', rssi: -90.0),
