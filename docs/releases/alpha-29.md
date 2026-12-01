@@ -9,6 +9,7 @@
 ## Other
 
 - Faster server uploads and map loading.
+- The database library was updated. Your saved scans move over on first launch, and the old files stay on the phone as a backup.
 - The project is now open source under GPL-3.0. README and contributing docs are updated.
 - Alpha-19 and later can update from inside the app (Settings > App updates).
 - Alpha-17 and Alpha-18 can't update themselves: install this APK once by hand, or use Obtainium.
