@@ -13,10 +13,10 @@ void main() {
     ).firstMatch(pubspec);
     expect(match, isNotNull);
     expect(kGeneratedAppVersion, match!.group(1));
-    expect(alphaReleaseLabel(kGeneratedAppVersion), 'Alpha-28');
+    expect(alphaReleaseLabel(kGeneratedAppVersion), 'Alpha-29');
     expect(
       meshUtilityFooterLabel(kGeneratedAppVersion),
-      'Mesh Utility Alpha-28',
+      'Mesh Utility Alpha-29',
     );
   });
 

@@ -4,7 +4,7 @@
 
 Flutter client for MeshCore coverage mapping. It scans over BLE, keeps scans on the device, and syncs coverage to a Cloudflare Worker.
 
-**Current release: Alpha-28** (`pubspec.yaml` version `1.0.0-alpha.28+32`). Built with Flutter 3.50.1 (see `.flutter-version`).
+**Current release: Alpha-29** (`pubspec.yaml` version `1.0.0-alpha.29+33`). Built with Flutter 3.50.1 (see `.flutter-version`).
 
 Releases are full GitHub releases (not prereleases) tagged `Alpha-N`. The app version in pubspec is `1.0.0-alpha.N+B` (N is the release, B is the build number). The side nav footer reads **Mesh Utility Alpha-N**, taken from the installed app version.
 
@@ -152,7 +152,7 @@ chmod +x install_mesh_utility.sh
 To install a specific release:
 
 ```bash
-./install_mesh_utility.sh Alpha-28
+./install_mesh_utility.sh Alpha-29
 ```
 
 ## Coverage hex grid
@@ -187,7 +187,8 @@ Details, secrets, and the branch list are in [docs/ci-cd.md](./docs/ci-cd.md).
 
 ## Release notes
 
-- [Alpha 28](./docs/releases/alpha-28.md) (current)
+- [Alpha 29](./docs/releases/alpha-29.md) (current)
+- [Alpha 28](./docs/releases/alpha-28.md)
 - [Alpha 27.1](./docs/releases/alpha-27.1.md)
 - [Alpha 27](./docs/releases/alpha-27.md)
 - [Alpha 26.1](./docs/releases/alpha-26.1.md)

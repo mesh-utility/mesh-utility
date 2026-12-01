@@ -1,15 +1,15 @@
-# Mesh Utility Alpha-28
+# Mesh Utility Alpha-29
 
 ## Fixes
 
-- Tapping hexes is more reliable, even while the map is loading.
+- A hex now gets its color right away after a fresh scan reply, instead of staying gray until the next sync.
 
 ## Enhancements
 
-- Filter the map by signal strength (Weak, OK, Strong or your own range).
-
 ## Other
 
+- Faster server uploads and map loading.
+- The project is now open source under GPL-3.0. README and contributing docs are updated.
 - Alpha-19 and later can update from inside the app (Settings > App updates).
 - Alpha-17 and Alpha-18 can't update themselves: install this APK once by hand, or use Obtainium.
 
