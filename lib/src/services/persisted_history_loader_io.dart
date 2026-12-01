@@ -1,13 +1,12 @@
 import 'dart:async';
 import 'dart:isolate';
 
-import 'package:reaxdb_dart/reaxdb_dart.dart';
-
 import 'package:mesh_utility/src/models/coverage_zone.dart';
 import 'package:mesh_utility/src/models/mesh_node.dart';
 import 'package:mesh_utility/src/models/raw_scan.dart';
 import 'package:mesh_utility/src/models/scan_result.dart';
 import 'package:mesh_utility/src/services/history_pipeline.dart';
+import 'package:mesh_utility/src/services/reax_database_backend_io.dart';
 
 const int _chunkSize = 1500;
 
@@ -150,7 +149,7 @@ void _persistedHistoryEntry(_LoadRequest request) {
 }
 
 Future<void> _loadPersistedHistory(_LoadRequest request) async {
-  final db = await ReaxDB.simple(request.databasePath);
+  final db = await openMeshSimpleDatabase(request.databasePath);
   late final PreparedScans prepared;
   late final DerivedScanData derived;
   try {

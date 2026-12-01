@@ -681,10 +681,10 @@ packages:
     dependency: "direct main"
     description:
       name: reaxdb_dart
-      sha256: "8ad29a6ed901354c75024dcbac23f61b8305f3ffafe74f4504a70496f4554156"
+      sha256: eed746da72e4cc3075a6e616e4d70d66a263bff9a312b6b86c29ba2d8e13e604
       url: "https://pub.dev"
     source: hosted
-    version: "1.4.1"
+    version: "2.7.0"
   sky_engine:
     dependency: transitive
     description: flutter
