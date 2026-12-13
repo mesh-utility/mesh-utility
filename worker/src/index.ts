@@ -148,8 +148,23 @@ async function sha256Hex(input: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/**
+ * One host for every edge-cache key, so mesh-utility.org/api, coverage.,
+ * api. and any other host that reaches this Worker share cache entries.
+ * Path and query are kept exactly. The key is never fetched, only matched.
+ */
+const CANONICAL_CACHE_ORIGIN = 'https://api.mesh-utility.org';
+
+function canonicalCacheUrl(source: URL): URL {
+  const url = new URL(source.toString());
+  const canonical = new URL(CANONICAL_CACHE_ORIGIN);
+  url.protocol = canonical.protocol;
+  url.host = canonical.host;
+  return url;
+}
+
 function cacheKeyRequest(request: Request, cacheUrl?: URL): Request {
-  const url = cacheUrl ? new URL(cacheUrl.toString()) : new URL(request.url);
+  const url = canonicalCacheUrl(cacheUrl ? cacheUrl : new URL(request.url));
   url.searchParams.delete('_debug');
   return new Request(url.toString(), { method: 'GET' });
 }
@@ -448,7 +463,7 @@ export default {
           cacheControl: WORLD_CACHE_CONTROL,
           bypassCache: wantsDebugRows(request, env),
           ifNoneMatch: request.headers.get('If-None-Match'),
-          cacheKey: hexWorldCacheKey(url.toString(), days),
+          cacheKey: hexWorldCacheKey(canonicalCacheUrl(url).toString(), days),
           waitUntil: (promise) => ctx.waitUntil(promise),
           cache: workerHexCache(),
           load: async () => {

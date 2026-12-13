@@ -21,7 +21,7 @@ tag = "v1"
 new_sqlite_classes = ["ScanBatcher"]
 
 [vars]
-ALLOWED_ORIGINS = "https://mesh-utility.org,https://www.mesh-utility.org,https://mesh-utility-tracker.pages.dev,https://*.mesh-utility-tracker.pages.dev,http://localhost:8080,http://localhost:5173,http://localhost:4173"
+ALLOWED_ORIGINS = "https://mesh-utility.org,https://www.mesh-utility.org,https://coverage.mesh-utility.org,https://api.mesh-utility.org,https://mesh-utility-tracker.pages.dev,https://*.mesh-utility-tracker.pages.dev,http://localhost:8080,http://localhost:5173,http://localhost:4173"
 GITHUB_REPO = "just-stuff-tm/mesh-data"
 GITHUB_BRANCH = "main"
 
@@ -36,3 +36,12 @@ zone_name = "mesh-utility.org"
 [[routes]]
 pattern = "www.mesh-utility.org/api/*"
 zone_name = "mesh-utility.org"
+
+# Step 1 of the landing-page move: the map also lives on coverage., and the API gets its own host.
+[[routes]]
+pattern = "coverage.mesh-utility.org/api/*"
+zone_name = "mesh-utility.org"
+
+[[routes]]
+pattern = "api.mesh-utility.org"
+custom_domain = true

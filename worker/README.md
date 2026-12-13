@@ -52,7 +52,7 @@ In `wrangler.toml`:
 [vars]
 GITHUB_REPO = "just-stuff-tm/mesh-data"
 GITHUB_BRANCH = "main"
-ALLOWED_ORIGINS = "https://mesh-utility.org,https://www.mesh-utility.org,https://mesh-utility-tracker.pages.dev,https://*.mesh-utility-tracker.pages.dev,http://localhost:8080,http://localhost:5173,http://localhost:4173"
+ALLOWED_ORIGINS = "https://mesh-utility.org,https://www.mesh-utility.org,https://coverage.mesh-utility.org,https://api.mesh-utility.org,https://mesh-utility-tracker.pages.dev,https://*.mesh-utility-tracker.pages.dev,http://localhost:8080,http://localhost:5173,http://localhost:4173"
 ```
 
 Keep `workers_dev = true` if you add custom zone routes. Wrangler disables `workers.dev` when routes exist unless that flag is set. See `wrangler.toml.example`. Do not commit `GITHUB_TOKEN` or a production `database_id` into docs.
