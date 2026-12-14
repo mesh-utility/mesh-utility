@@ -54,6 +54,10 @@ export interface Env {
   SCAN_BATCH: DurableObjectNamespace;
   /** Local/dev only: when "1", expose X-D1-Rows-Read on read endpoints. */
   DEBUG_ROWS?: string;
+  /** Lowest alpha that should see the update notice. 0 shows nothing. */
+  NOTICE_MIN_VERSION?: string | number;
+  NOTICE_MESSAGE?: string;
+  NOTICE_URL?: string;
 }
 
 export interface ScanPayload {
@@ -338,7 +342,7 @@ function buildCorsHeaders(origin: string, allowedOrigins: string[]): Record<stri
 
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-App-Version',
     Vary: 'Origin',
   };
 
@@ -351,6 +355,37 @@ function buildCorsHeaders(origin: string, allowedOrigins: string[]): Record<stri
   // Non-browser/native callers usually have no Origin header.
   headers['Access-Control-Allow-Origin'] = '*';
   return headers;
+}
+
+const DEFAULT_NOTICE_URL =
+  'https://github.com/mesh-utility/mesh-utility/releases/latest';
+
+function parseNoticeMinVersion(raw: string | number | undefined): number {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    const n = Math.trunc(raw);
+    return n > 0 ? n : 0;
+  }
+  if (typeof raw === 'string' && /^\d+$/.test(raw.trim())) {
+    const n = Number.parseInt(raw.trim(), 10);
+    return Number.isFinite(n) ? n : 0;
+  }
+  return 0;
+}
+
+function buildNoticePayload(env: Env): {
+  min_version: number;
+  message: string;
+  url: string;
+} {
+  const message =
+    typeof env.NOTICE_MESSAGE === 'string' ? env.NOTICE_MESSAGE : '';
+  const configured =
+    typeof env.NOTICE_URL === 'string' ? env.NOTICE_URL.trim() : '';
+  return {
+    min_version: parseNoticeMinVersion(env.NOTICE_MIN_VERSION),
+    message,
+    url: configured.length > 0 ? configured : DEFAULT_NOTICE_URL,
+  };
 }
 
 /** Strip a single leading /api so zone route mesh-utility.org/api/* maps to existing handlers. */
@@ -391,6 +426,17 @@ export default {
       if (url.pathname === '/health') {
         return new Response(JSON.stringify({ status: 'ok' }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      // Public update notice. No database.
+      if (url.pathname === '/notice' && request.method === 'GET') {
+        return new Response(JSON.stringify(buildNoticePayload(env)), {
+          headers: {
+            ...corsHeaders,
+            'Content-Type': 'application/json',
+            'Cache-Control': 'public, max-age=300',
+          },
         });
       }
 

@@ -7,7 +7,7 @@ This repository has three GitHub Actions workflows:
 - `Announce Release on Discord` (`.github/workflows/discord-release.yml`): manual re-announce (`workflow_dispatch` with `release_tag`), plus a safety net after `Release Artifacts` completes. It does not post on `release: published`. A post runs only when the release is not a draft or prerelease and a `mesh-utility-*-android.apk` asset is already attached. Skipped if `DISCORD_RELEASE_WEBHOOK` is missing. The safety net does not post again when the `Announce on Discord` job in that artifact run already succeeded.
 - `Release Artifacts` (`.github/workflows/release-artifacts.yml`): when a GitHub release is published or prereleased, or when re-run by hand with a `release_tag`, builds artifacts and attaches the non-web files to that release. After `publish-release-assets` succeeds, `announce-discord` checks that the Android APK asset is on the release and then posts the same Discord embed. A missing APK, draft, or prerelease skips that post without failing the workflow.
 
-Publishing a full release tagged `Alpha-N` is what ships Android and Linux downloads. The live site at https://mesh-utility.org updates from the deploy workflow, not from the release-artifact web build.
+Publishing a full release tagged `Alpha-N` is what ships Android and Linux downloads. The live map at https://coverage.mesh-utility.org updates from the deploy workflow, not from the release-artifact web build.
 
 There is no separate iOS archive workflow. macOS and iOS release jobs are not enabled.
 
@@ -74,7 +74,7 @@ Protect `main`:
 Steps:
 
 1. (Disabled) Deploy the Worker from `worker/` with Wrangler. Deploy it by hand when a release needs it.
-2. Build Flutter web with `tool/build_web_cloudflare.sh` and `WORKER_URL=https://mesh-utility.org/api`.
+2. Build Flutter web with `tool/build_web_cloudflare.sh` and `WORKER_URL=https://coverage.mesh-utility.org/api`.
 3. Deploy `build/web` to the Cloudflare Pages project `mesh-utility-tracker`.
 
 The Pages production branch name in that command is `mesh-utility`. That is the Pages branch, not the git branch. Publishing a release deploys Worker and Pages; a push to git `main` does not.
@@ -134,8 +134,8 @@ Then push `main`, tag `Alpha-N`, and publish the release. Do not post to Discord
 After a deploy:
 
 ```bash
-curl -I https://mesh-utility.org
-curl -I https://mesh-utility.org/api/health
+curl -I https://coverage.mesh-utility.org
+curl -I https://api.mesh-utility.org/health
 ```
 
-From the browser on `https://mesh-utility.org`, worker calls go to `/api/...` (for example `/api/history` and `/api/scans`) and should not fail CORS.
+From the browser on `https://coverage.mesh-utility.org`, worker calls go to `/api/...` (for example `/api/history` and `/api/scans`) and should not fail CORS.

@@ -20,10 +20,12 @@ import 'package:mesh_utility/src/services/grid.dart';
 import 'package:mesh_utility/src/services/scan_aggregator.dart';
 import 'package:mesh_utility/src/services/hex_detail.dart';
 import 'package:mesh_utility/src/services/app_debug_log_service.dart';
+import 'package:mesh_utility/src/services/app_notice.dart';
 import 'package:mesh_utility/src/services/app_state.dart';
 import 'package:mesh_utility/src/services/battery_optimization.dart';
 import 'package:mesh_utility/src/services/app_update_service.dart';
 import 'package:mesh_utility/src/app_version.dart';
+import 'package:mesh_utility/src/config/app_config.dart';
 import 'package:mesh_utility/src/platform/local_contacts_supported.dart';
 import 'package:mesh_utility/src/platform/web_install_nav.dart';
 import 'package:mesh_utility/src/services/app_i18n.dart';
@@ -31,6 +33,7 @@ import 'package:mesh_utility/src/services/local_store.dart';
 import 'package:mesh_utility/src/services/mesh_stage_log.dart';
 import 'package:mesh_utility/src/services/radio_id_utils.dart';
 import 'package:mesh_utility/src/services/settings_store.dart';
+import 'package:mesh_utility/src/services/worker_api.dart';
 import 'package:mesh_utility/src/widgets/map_page_widgets.dart';
 import 'package:mesh_utility/transport/transport.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
@@ -313,6 +316,8 @@ class _MeshHomePageState extends State<MeshHomePage>
   bool _pendingStartupConnectionsRoute = false;
   bool _previousBleConnected = false;
   String _appVersion = kAppVersionLabel;
+  String? _resolvedAppVersion;
+  bool _serverNoticeChecked = false;
 
   /// Navigate to a page index, auto-triggering a BLE scan when arriving at
   /// the Connections page (index 1) if not already connected.
@@ -429,8 +434,72 @@ class _MeshHomePageState extends State<MeshHomePage>
       'version',
       'App version $version (${alphaReleaseLabel(version)})',
     );
+    _resolvedAppVersion = version;
+    unawaited(_maybeShowServerNotice());
     if (!localContactsSupported) return;
     await _maybeCheckForUpdatesOnLaunch();
+  }
+
+  /// One notice check per launch, after settings are loaded.
+  Future<void> _maybeShowServerNotice() async {
+    if (_serverNoticeChecked) return;
+    final version = _resolvedAppVersion;
+    if (version == null || _appState.loading) return;
+    _serverNoticeChecked = true;
+    try {
+      final settings = _appState.settings;
+      if (settings.forceOffline || !settings.privacyAccepted) return;
+      final api = WorkerApi(
+        AppConfig.deployedWorkerUrl,
+        fallbackBaseUrl: AppConfig.fallbackWorkerUrl,
+        staticDataBaseUrl: AppConfig.staticDataUrl,
+      );
+      final notice = await api.fetchNotice();
+      if (!mounted || notice == null || !appNeedsUpdate(version, notice)) {
+        return;
+      }
+      await _showServerNoticeDialog(notice);
+    } catch (_) {}
+  }
+
+  Future<void> _showServerNoticeDialog(AppNotice notice) async {
+    if (!mounted) return;
+    final trimmed = notice.message.trim();
+    final message = trimmed.isEmpty ? 'Please update Mesh Utility.' : trimmed;
+    final trimmedUrl = notice.url.trim();
+    final url = trimmedUrl.isEmpty
+        ? 'https://github.com/mesh-utility/mesh-utility/releases/latest'
+        : trimmedUrl;
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) {
+          return AlertDialog(
+            title: const Text('Update needed'),
+            content: Text(message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Later'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  unawaited(_openServerNoticeUrl(url));
+                },
+                child: const Text('Update'),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _openServerNoticeUrl(String url) async {
+    try {
+      await _openUrl(url);
+    } catch (_) {}
   }
 
   Future<void> _maybeCheckForUpdatesOnLaunch() async {
@@ -696,6 +765,7 @@ class _MeshHomePageState extends State<MeshHomePage>
 
   void _onAppStateChanged() {
     if (!_appState.loading) {
+      unawaited(_maybeShowServerNotice());
       _maybeStartStartupOsPermissions();
     }
     if (!_startupNavResolved && !_appState.loading) {
@@ -987,7 +1057,7 @@ class _MeshHomePageState extends State<MeshHomePage>
   }
 
   Future<void> _shareApp() async {
-    const appUrl = 'https://mesh-utility.org/';
+    const appUrl = 'https://coverage.mesh-utility.org/';
     await Clipboard.setData(const ClipboardData(text: appUrl));
     if (mounted) {
       ScaffoldMessenger.of(

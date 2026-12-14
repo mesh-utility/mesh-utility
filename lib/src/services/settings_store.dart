@@ -347,24 +347,61 @@ class SettingsStore {
 
   static const _settingsKey = 'settings:app';
 
+  /// Set on the first settings load. A later deliberate old API URL is kept.
+  static const _workerUrlMovedV1Key = 'settings:workerUrlMovedV1';
+
+  static const _legacyWorkerUrls = <String>{
+    'https://mesh-utility.org/api',
+    'http://mesh-utility.org/api',
+    'https://www.mesh-utility.org/api',
+    'http://www.mesh-utility.org/api',
+  };
+
   final SettingsChangeBus changes;
+
+  /// Rewrites a saved legacy API host to [newDefault].
+  ///
+  /// Compares [saved] after trim, lowercasing, and stripping trailing slashes.
+  /// workers.dev, self-hosted, and any other value are returned unchanged.
+  static String migrateLegacyWorkerUrl(String saved, String newDefault) {
+    var key = saved.trim().toLowerCase();
+    while (key.endsWith('/')) {
+      key = key.substring(0, key.length - 1);
+    }
+    if (_legacyWorkerUrls.contains(key)) return newDefault;
+    return saved;
+  }
 
   String _normalizeWorkerUrl(String value) {
     final trimmed = value.trim();
     if (trimmed.isEmpty) return AppConfig.deployedWorkerUrl;
-    // mesh-utility.org/api is the routed Worker API. workers.dev is a valid
-    // fallback or deliberate custom URL; do not rewrite either.
+    // Non-empty values, including workers.dev and self-hosted URLs, stay
+    // as saved. The one-time host move is migrateLegacyWorkerUrl.
     return trimmed;
   }
 
   Future<AppSettings> _migrateIfNeeded(AppSettings settings) async {
-    final normalizedWorkerUrl = _normalizeWorkerUrl(settings.workerUrl);
-    if (normalizedWorkerUrl == settings.workerUrl) {
-      return settings;
+    final db = await ReaxDatabase.instance();
+    final alreadyMoved = await db.get(_workerUrlMovedV1Key) == true;
+
+    var workerUrl = settings.workerUrl;
+    if (!alreadyMoved) {
+      workerUrl = migrateLegacyWorkerUrl(
+        workerUrl,
+        AppConfig.deployedWorkerUrl,
+      );
     }
-    final migrated = settings.copyWith(workerUrl: normalizedWorkerUrl);
-    await save(migrated);
-    return migrated;
+    workerUrl = _normalizeWorkerUrl(workerUrl);
+
+    var next = settings;
+    if (workerUrl != settings.workerUrl) {
+      next = settings.copyWith(workerUrl: workerUrl);
+      await save(next);
+    }
+    if (!alreadyMoved) {
+      await db.put(_workerUrlMovedV1Key, true);
+    }
+    return next;
   }
 
   Future<AppSettings> load() async {
@@ -380,6 +417,9 @@ class SettingsStore {
       );
     }
 
+    if (await db.get(_workerUrlMovedV1Key) != true) {
+      await db.put(_workerUrlMovedV1Key, true);
+    }
     return AppSettings.defaults;
   }
 

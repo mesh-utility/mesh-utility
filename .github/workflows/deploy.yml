@@ -18,7 +18,7 @@ concurrency:
 env:
   PAGES_PROJECT: mesh-utility-tracker
   PAGES_BRANCH: mesh-utility
-  WORKER_URL: https://mesh-utility.org/api
+  WORKER_URL: https://coverage.mesh-utility.org/api
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:

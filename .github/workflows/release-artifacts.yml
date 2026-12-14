@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  WORKER_URL: https://mesh-utility.org/api
+  WORKER_URL: https://api.mesh-utility.org
   RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name }}
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 

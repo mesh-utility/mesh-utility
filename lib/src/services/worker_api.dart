@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:mesh_utility/src/app_version.dart';
 import 'package:mesh_utility/src/models/coverage_zone.dart';
 import 'package:mesh_utility/src/models/raw_scan.dart';
+import 'package:mesh_utility/src/services/app_notice.dart';
 import 'package:mesh_utility/src/services/hex_detail.dart';
 import 'package:mesh_utility/src/services/history_pipeline.dart';
 import 'package:mesh_utility/src/services/off_ui.dart';
@@ -111,6 +113,25 @@ Map<String, String> _queryWithOptionalArea({
   return query;
 }
 
+String _workerAppVersionLabel() => alphaReleaseLabel(kAppVersionLabel);
+
+/// Default client only. Injected test functions are used as given.
+Future<http.Response> _defaultHttpGet(Uri uri) {
+  return http.get(uri, headers: {'X-App-Version': _workerAppVersionLabel()});
+}
+
+Future<http.Response> _defaultHttpPost(
+  Uri uri, {
+  Map<String, String>? headers,
+  Object? body,
+}) {
+  return http.post(
+    uri,
+    headers: {...?headers, 'X-App-Version': _workerAppVersionLabel()},
+    body: body,
+  );
+}
+
 class WorkerApi {
   WorkerApi(
     this.baseUrl, {
@@ -120,8 +141,8 @@ class WorkerApi {
     HttpPostFn? httpPost,
   }) : _baseUrls = _buildBaseUrls(baseUrl, fallbackBaseUrl),
        _staticDataBaseUrl = _normalizeStaticBaseUrl(staticDataBaseUrl),
-       _httpGet = httpGet ?? http.get,
-       _httpPost = httpPost ?? http.post;
+       _httpGet = httpGet ?? _defaultHttpGet,
+       _httpPost = httpPost ?? _defaultHttpPost;
 
   final String baseUrl;
   final List<String> _baseUrls;
@@ -826,6 +847,22 @@ class WorkerApi {
       pendingRemoved: toInt(decoded['pendingRemoved']),
       csvRowsRemoved: toInt(decoded['csvRowsRemoved']),
     );
+  }
+
+  /// GET /notice. Null on any failure, non-200, or invalid body. Never throws.
+  Future<AppNotice?> fetchNotice() async {
+    try {
+      final response = await _getWithFallback(
+        '/notice',
+        accept: (response) =>
+            response.statusCode == 200 && _looksLikeJsonResponse(response),
+      ).timeout(const Duration(seconds: 5));
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(_decodeUtf8(response));
+      return parseAppNotice(decoded);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<DateTime?> fetchServerUtcNow() async {

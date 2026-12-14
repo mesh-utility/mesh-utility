@@ -239,10 +239,10 @@ void main() {
 
     expect(find.byKey(whatsNewLoadingKey), findsNothing);
     expect(find.byKey(whatsNewFallbackKey), findsOneWidget);
-    expect(find.text("What's new in Alpha-29"), findsOneWidget);
+    expect(find.text("What's new in Alpha-30"), findsOneWidget);
     expect(find.text('Other changes'), findsOneWidget);
     expect(
-      find.textContaining('A hex now gets its color right away'),
+      find.textContaining('The app now saves its server address once'),
       findsOneWidget,
     );
     expect(find.text('Fixes'), findsOneWidget);

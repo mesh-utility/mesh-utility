@@ -2,7 +2,7 @@
 
 Cloudflare Worker for ingesting scan data, batching writes, and committing scan files to GitHub.
 
-The live app calls it at `https://mesh-utility.org/api`. A single leading `/api` is stripped, so `/api/coverage` is the same handler as `/coverage`. `workers.dev` stays enabled alongside the zone routes.
+The apps call it at `https://api.mesh-utility.org` (`https://mesh-utility.org/api` stays online for older apps). A single leading `/api` is stripped, so `/api/coverage` is the same handler as `/coverage`. `workers.dev` stays enabled alongside the zone routes.
 
 Pushing to `main` deploys this Worker and the Flutter Pages site (`.github/workflows/deploy.yml`). Publishing a GitHub release builds app artifacts only (`.github/workflows/release-artifacts.yml`); it does not deploy the Worker.
 

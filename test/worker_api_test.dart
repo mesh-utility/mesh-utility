@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mesh_utility/src/app_version.dart';
 import 'package:mesh_utility/src/services/worker_api.dart';
 
 void main() {
@@ -440,6 +442,48 @@ void main() {
       );
       expect(calls, 1);
       expect(scans, hasLength(1));
+    });
+  });
+
+  group('WorkerApi default client headers', () {
+    test('sends X-App-Version and keeps POST Content-Type', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final seen = <Map<String, String>>[];
+      final sub = server.listen((request) async {
+        await request.drain<void>();
+        seen.add({
+          'method': request.method,
+          'version': request.headers.value('x-app-version') ?? '',
+          'type': request.headers.value('content-type') ?? '',
+        });
+        request.response.headers.contentType = ContentType.json;
+        request.response.statusCode = 200;
+        request.response.write('{"ok":true}');
+        await request.response.close();
+      });
+      addTearDown(() async {
+        await sub.cancel();
+        await server.close(force: true);
+      });
+
+      final base = 'http://${server.address.address}:${server.port}';
+      final api = WorkerApi(base);
+      final label = alphaReleaseLabel(kAppVersionLabel);
+
+      await api.fetchServerUtcNow();
+      expect(
+        await api.uploadScans(<Map<String, dynamic>>[
+          {'radioId': 'abc'},
+        ]),
+        1,
+      );
+
+      expect(seen, hasLength(2));
+      expect(seen[0]['method'], 'GET');
+      expect(seen[0]['version'], label);
+      expect(seen[1]['method'], 'POST');
+      expect(seen[1]['version'], label);
+      expect(seen[1]['type'], contains('application/json'));
     });
   });
 }

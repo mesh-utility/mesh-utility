@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0F766E",
     "theme_color": "#0F766E",
-    "description": "Mesh Utility coverage mapping and scan tools.",
+    "description": "MeshCore coverage map and scan tools.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

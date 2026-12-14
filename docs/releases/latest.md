@@ -1,16 +1,17 @@
-# Mesh Utility Alpha-29
+# Mesh Utility Alpha-30
 
 ## Fixes
 
-- A hex now gets its color right away after a fresh scan reply, instead of staying gray until the next sync.
+- The app now saves its server address once and moves old installs to the new one. Custom server addresses are left alone.
 
 ## Enhancements
 
 ## Other
 
-- Faster server uploads and map loading.
-- The database library was updated. Your saved scans move over on first launch, and the old files stay on the phone as a backup.
-- The project is now open source under GPL-3.0. README and contributing docs are updated.
+- The app now uses api.mesh-utility.org for its data.
+- The map moved to coverage.mesh-utility.org. mesh-utility.org is now the home page for Mesh Utility tools.
+- If a future version is required, the app shows a short "Update needed" message.
+- Older apps keep working. mesh-utility.org/api stays online.
 - Alpha-19 and later can update from inside the app (Settings > App updates).
 - Alpha-17 and Alpha-18 can't update themselves: install this APK once by hand, or use Obtainium.
 
